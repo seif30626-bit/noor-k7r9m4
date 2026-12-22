@@ -67,6 +67,20 @@
       end: 31.74,
       caption: "كل سنة وإنتي طيبة، وسنة سعيدة عليكي",
     },
+    {
+      type: "finale",
+      start: 31.74,
+      end: 35.50,
+      caption: "بحبك، بحبك، بحبك قوي يا نور",
+      words: [
+        { text: "بحبك،", at: 32.15, line: 0, accent: false },
+        { text: "بحبك،", at: 32.60, line: 0, accent: false },
+        { text: "بحبك", at: 33.00, line: 1, accent: true },
+        { text: "قوي", at: 33.48, line: 1, accent: true },
+        { text: "يا", at: 33.68, line: 1, accent: true },
+        { text: "نور", at: 33.80, line: 1, accent: true },
+      ],
+    },
   ];
 
   const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
@@ -85,6 +99,7 @@
 
   const slideEls = [];
   const videoEls = [];
+  const finaleWordEls = [];
   const dotEls = [];
   const segFillEls = [];
 
@@ -94,6 +109,7 @@
     progressHost.innerHTML = "";
     slideEls.length = 0;
     videoEls.length = 0;
+    finaleWordEls.length = 0;
     dotEls.length = 0;
     segFillEls.length = 0;
 
@@ -129,6 +145,61 @@
         vid.style.objectPosition = item.objectPosition || "50% 50%";
         frame.appendChild(vid);
         videoEls[idx] = vid;
+      } else if (item.type === "finale") {
+        const card = document.createElement("div");
+        card.className = "mem-finale";
+        card.setAttribute("dir", "rtl");
+        card.setAttribute("lang", "ar");
+
+        const glow = document.createElement("span");
+        glow.className = "mem-finale-glow";
+        glow.setAttribute("aria-hidden", "true");
+        card.appendChild(glow);
+
+        const heart = document.createElement("div");
+        heart.className = "mem-finale-heart";
+        heart.setAttribute("aria-hidden", "true");
+        heart.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+          '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>' +
+          "</svg>";
+        card.appendChild(heart);
+
+        const ornTop = document.createElement("span");
+        ornTop.className = "mem-finale-ornament";
+        ornTop.setAttribute("aria-hidden", "true");
+        card.appendChild(ornTop);
+
+        const wordsHost = document.createElement("div");
+        wordsHost.className = "mem-finale-words";
+
+        const linesMap = new Map();
+        const wordPairs = [];
+        (item.words || []).forEach((w) => {
+          let lineEl = linesMap.get(w.line);
+          if (!lineEl) {
+            lineEl = document.createElement("div");
+            lineEl.className = "mem-finale-line" + (w.accent ? " is-accent" : "");
+            linesMap.set(w.line, lineEl);
+            wordsHost.appendChild(lineEl);
+          }
+          const span = document.createElement("span");
+          span.className = "fw" + (w.accent ? " accent" : "");
+          span.textContent = w.text;
+          lineEl.appendChild(span);
+          wordPairs.push({ el: span, at: w.at });
+        });
+        finaleWordEls[idx] = wordPairs;
+
+        card.appendChild(wordsHost);
+
+        const ornBot = document.createElement("span");
+        ornBot.className = "mem-finale-ornament";
+        ornBot.setAttribute("aria-hidden", "true");
+        card.appendChild(ornBot);
+
+        frame.appendChild(card);
+        videoEls[idx] = null;
       } else {
         const img = document.createElement("img");
         img.className = "mem-media";
@@ -182,6 +253,15 @@
     captionEl.classList.add("caption-in");
   }
 
+  function syncFinaleWords(tSec, showAll) {
+    const pairs = finaleWordEls[activeIndex];
+    if (!pairs || !pairs.length) return;
+    for (let i = 0; i < pairs.length; i++) {
+      const shouldLight = showAll || tSec >= pairs[i].at;
+      pairs[i].el.classList.toggle("on", shouldLight);
+    }
+  }
+
   function activateSlideVisuals(idx) {
     activeIndex = Math.max(0, Math.min(MEMORIES.length - 1, idx));
     track.style.transform = `translate3d(${-activeIndex * 100}%, 0, 0)`;
@@ -216,6 +296,8 @@
     if (nextBtn) nextBtn.disabled = activeIndex === MEMORIES.length - 1;
 
     setCaption(MEMORIES[activeIndex].caption);
+    const playingNow = !memoryAudio.paused && !memoryAudio.ended;
+    syncFinaleWords(memoryAudio.currentTime || MEMORIES[activeIndex].start, !playingNow && !fallbackRunning);
   }
 
   function updateProgressBars(tSec) {
@@ -300,23 +382,28 @@
         activateSlideVisuals(targetIdx);
       }
       updateProgressBars(t);
+      syncFinaleWords(t, false);
     } else if (memoryAudio.ended) {
       updateProgressBars(MEMORIES[MEMORIES.length - 1].end);
+      syncFinaleWords(MEMORIES[MEMORIES.length - 1].end, true);
     } else if (fallbackRunning) {
       t = fallbackOffset + (performance.now() - fallbackClockStart) / 1000.0;
       const lastEnd = MEMORIES[MEMORIES.length - 1].end;
       if (t >= lastEnd) {
         fallbackRunning = false;
         updateProgressBars(lastEnd);
+        syncFinaleWords(lastEnd, true);
       } else {
         const targetIdx = indexForTime(t);
         if (targetIdx !== activeIndex) {
           activateSlideVisuals(targetIdx);
         }
         updateProgressBars(t);
+        syncFinaleWords(t, false);
       }
     } else {
       updateProgressBars(memoryAudio.currentTime || MEMORIES[activeIndex].start);
+      syncFinaleWords(memoryAudio.currentTime || MEMORIES[activeIndex].start, true);
     }
 
     syncRaf = requestAnimationFrame(tickSync);
@@ -528,6 +615,7 @@
     audioLive = false;
     pendingSeekSec = null;
     updateProgressBars(MEMORIES[MEMORIES.length - 1].end);
+    syncFinaleWords(MEMORIES[MEMORIES.length - 1].end, true);
     updateVoiceButtonUI();
   });
 
