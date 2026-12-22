@@ -16,6 +16,7 @@
   let bgWanted = false;
   let poemMode = false;
   let memoryMode = false;
+  let poemReciting = false;
   let fadeTimer = 0;
 
   function fadeVolume(el, target, durationMs, onDone) {
@@ -106,41 +107,50 @@
     syncUI();
   }
 
-  function unlockElement(el) {
-    if (!el) return;
+  // Unlock only poem audio on iOS/mobile inside the envelope tap gesture;
+  // never start or pre-play memoryAudio until the Memories photos open.
+  function armPoemAudio() {
+    if (!poemAudio) return;
+    poemReciting = false;
     try {
-      el.muted = true;
-      const p = el.play();
+      poemAudio.muted = true;
+      const p = poemAudio.play();
       if (p && typeof p.then === "function") {
         p.then(() => {
-          el.pause();
-          el.currentTime = 0;
-          el.muted = false;
+          if (!poemReciting) {
+            poemAudio.pause();
+            poemAudio.currentTime = 0;
+          }
+          poemAudio.muted = false;
         }).catch(() => {
-          el.muted = false;
+          poemAudio.muted = false;
         });
       } else {
-        el.pause();
-        el.currentTime = 0;
-        el.muted = false;
+        if (!poemReciting) {
+          poemAudio.pause();
+          poemAudio.currentTime = 0;
+        }
+        poemAudio.muted = false;
       }
     } catch (_e) {
-      el.muted = false;
+      poemAudio.muted = false;
     }
   }
 
-  // Unlock poem & memories audio on iOS/mobile inside the envelope tap gesture
-  function armPoemAudio() {
-    unlockElement(poemAudio);
-  }
-
-  function armMemoryAudio() {
-    unlockElement(memoryAudio);
+  function markPoemReciting() {
+    poemReciting = true;
+    if (poemAudio) poemAudio.muted = false;
   }
 
   function beginPoemMode() {
     poemMode = true;
     memoryMode = false;
+    if (memoryAudio) {
+      try {
+        memoryAudio.pause();
+        memoryAudio.currentTime = 0;
+      } catch (_e) {}
+    }
     if (!bgAudio.paused) {
       bgWanted = true;
       fadeVolume(bgAudio, 0, 520, () => {
@@ -155,6 +165,7 @@
 
   function endPoemMode(skipBgRestore) {
     poemMode = false;
+    poemReciting = false;
     if (poemAudio) {
       poemAudio.muted = false;
     }
@@ -247,7 +258,7 @@
 
   window.__tulipAudio = {
     armPoemAudio,
-    armMemoryAudio,
+    markPoemReciting,
     beginPoemMode,
     endPoemMode,
     beginMemoryMode,

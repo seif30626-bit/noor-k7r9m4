@@ -273,12 +273,16 @@
     closingStarted = false;
     resetWords();
 
-    // Unlock audio immediately inside the user's click gesture
+    // Unlock ONLY poem audio inside the envelope tap; keep memory voice strictly stopped
+    const memEl = document.getElementById("memory-audio");
+    if (memEl) {
+      try {
+        memEl.pause();
+        memEl.currentTime = 0;
+      } catch (_e) {}
+    }
     if (window.__tulipAudio) {
       window.__tulipAudio.armPoemAudio();
-      if (window.__tulipAudio.armMemoryAudio) {
-        window.__tulipAudio.armMemoryAudio();
-      }
       window.__tulipAudio.beginPoemMode();
     }
 
@@ -307,9 +311,21 @@
     verseStarted = true;
     audioLive = false;
 
+    const memEl = document.getElementById("memory-audio");
+    if (memEl) {
+      try {
+        memEl.pause();
+        memEl.currentTime = 0;
+      } catch (_e) {}
+    }
+    if (window.__tulipAudio && window.__tulipAudio.markPoemReciting) {
+      window.__tulipAudio.markPoemReciting();
+    }
+
     try {
       poemAudio.pause();
       poemAudio.currentTime = 0;
+      poemAudio.muted = false;
       poemAudio.volume = 1.0;
     } catch (_e) {}
 
@@ -431,9 +447,6 @@
     }
     if (window.__tulipAudio) {
       window.__tulipAudio.armPoemAudio();
-      if (window.__tulipAudio.armMemoryAudio) {
-        window.__tulipAudio.armMemoryAudio();
-      }
     }
     envShown = false;
     envOpened = false;

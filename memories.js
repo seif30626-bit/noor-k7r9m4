@@ -508,7 +508,16 @@
     }
   });
 
-  memoryAudio.addEventListener("play", updateVoiceButtonUI);
+  memoryAudio.addEventListener("play", () => {
+    if (!isOpen) {
+      try {
+        memoryAudio.pause();
+        memoryAudio.currentTime = 0;
+      } catch (_e) {}
+      return;
+    }
+    updateVoiceButtonUI();
+  });
   memoryAudio.addEventListener("pause", updateVoiceButtonUI);
   memoryAudio.addEventListener("loadedmetadata", () => {
     if (pendingSeekSec !== null) {
