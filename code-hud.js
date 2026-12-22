@@ -74,8 +74,7 @@
     "def", "return", "class", "import", "from", "as", "None", "True", "False",
   ]);
 
-  const MAX_COLS = 64;
-  const VISIBLE_ROWS = 21;
+  const MAX_COLS = 58;
   const CHARS_PER_SEC = 128;
 
   // Pre-wrap logical source lines into display rows (matching the video's indented wrap style)
@@ -132,22 +131,36 @@
 
   const allRows = buildRows();
   const container = document.getElementById("code-lines");
+  const viewportEl = document.getElementById("code-viewport");
+
+  function computeVisibleRows() {
+    if (!viewportEl || !container) return 26;
+    const h = viewportEl.clientHeight || 300;
+    const cs = getComputedStyle(container);
+    const fs = parseFloat(cs.fontSize) || 9.5;
+    const lh = parseFloat(cs.lineHeight) || fs * 1.45;
+    return Math.max(18, Math.ceil(h / (lh + 1)) + 2);
+  }
+
+  let visibleRows = computeVisibleRows();
 
   let rowIdx = 0;
   let charIdx = 0;
   let carry = 0;
   let lastTime = performance.now();
 
-  // Start with ~8 rows pre-filled like the opening frame of the video so the panel is immediately alive
+  // Pre-fill the full measured height of the code panel so there is zero empty black gap above or below
   function seedInitial() {
     container.innerHTML = "";
     rowIdx = 0;
     charIdx = 0;
     carry = 0;
-    const prefill = 19;
-    for (let i = 0; i < prefill && i < allRows.length; i++) {
-      appendRow(allRows[i].num, allRows[i].text, false);
-      rowIdx++;
+    visibleRows = computeVisibleRows();
+    const prefill = Math.max(18, visibleRows - 1);
+    for (let i = 0; i < prefill; i++) {
+      const r = allRows[rowIdx % allRows.length];
+      appendRow(r.num, r.text, false);
+      rowIdx = (rowIdx + 1) % allRows.length;
     }
     ensureActiveRow();
   }
@@ -168,7 +181,7 @@
     rowEl.appendChild(textEl);
     container.appendChild(rowEl);
 
-    while (container.children.length > VISIBLE_ROWS) {
+    while (container.children.length > visibleRows) {
       container.removeChild(container.firstChild);
     }
     return rowEl;
@@ -206,6 +219,9 @@
   }
 
   window.__codeHudRestart = seedInitial;
+  window.addEventListener("resize", () => {
+    visibleRows = computeVisibleRows();
+  });
   seedInitial();
 
   function tick(now) {
