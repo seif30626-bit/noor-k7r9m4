@@ -134,12 +134,12 @@
   const viewportEl = document.getElementById("code-viewport");
 
   function computeVisibleRows() {
-    if (!viewportEl || !container) return 26;
-    const h = viewportEl.clientHeight || 300;
+    if (!viewportEl || !container) return 14;
+    const h = viewportEl.clientHeight || 180;
     const cs = getComputedStyle(container);
     const fs = parseFloat(cs.fontSize) || 9.5;
     const lh = parseFloat(cs.lineHeight) || fs * 1.45;
-    return Math.max(18, Math.ceil(h / (lh + 1)) + 2);
+    return Math.max(10, Math.ceil(h / (lh + 1)) + 2);
   }
 
   let visibleRows = computeVisibleRows();
@@ -156,7 +156,7 @@
     charIdx = 0;
     carry = 0;
     visibleRows = computeVisibleRows();
-    const prefill = Math.max(18, visibleRows - 1);
+    const prefill = Math.max(10, visibleRows - 1);
     for (let i = 0; i < prefill; i++) {
       const r = allRows[rowIdx % allRows.length];
       appendRow(r.num, r.text, false);

@@ -33,8 +33,8 @@
   const BREATH = 0.22;
   const CAMERA_TILT = 20.0;
   const CAMERA_DISTANCE = 17.0;
-  const VIEW_WIDTH = 7.15;
-  const CENTER_HEIGHT = -0.62;
+  const VIEW_WIDTH = 6.40;
+  const CENTER_HEIGHT = -0.30;
 
   const SUN_SHADOW = 0.30;
   const SUN_DRIFT = 0.9;
@@ -1132,7 +1132,7 @@
       this.cy = height / 2;
       this.focal = (width * CAMERA_DISTANCE) / VIEW_WIDTH;
 
-      this.bouquet = new Bouquet((0.97 * cellW / this.focal) * CAMERA_DISTANCE);
+      this.bouquet = new Bouquet(Math.max(0.064, (0.97 * cellW / this.focal) * CAMERA_DISTANCE));
       this.petals = new Petals();
 
       // Preallocate frame buffers
@@ -1791,7 +1791,7 @@
 
   // Boot the bouquet animation
   const canvas = document.getElementById("bouquet-canvas");
-  const painter = new Painter(canvas, 540, 680);
+  const painter = new Painter(canvas, 500, 700);
 
   let seconds = 0.0;
   let paused = false;
