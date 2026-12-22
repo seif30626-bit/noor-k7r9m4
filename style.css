@@ -766,8 +766,8 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding-left: 46px;
-  padding-right: 4px;
+  padding-left: 4px;
+  padding-right: 50px;
   min-height: 36px;
 }
 

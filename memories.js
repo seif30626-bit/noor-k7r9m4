@@ -77,6 +77,7 @@
   let isOpen = false;
   let activeIndex = 0;
   let audioLive = false;
+  let pendingSeekSec = null;
   let fallbackClockStart = 0;
   let fallbackOffset = 0;
   let fallbackRunning = false;
@@ -242,8 +243,12 @@
 
   function startAudioAt(sec) {
     fallbackRunning = false;
+    const target = Math.max(0, sec);
+    pendingSeekSec = target;
     try {
-      memoryAudio.currentTime = Math.max(0, sec);
+      if (memoryAudio.readyState >= 1) {
+        memoryAudio.currentTime = target;
+      }
       memoryAudio.muted = false;
       memoryAudio.volume = 1.0;
     } catch (_e) {}
@@ -253,10 +258,14 @@
       p.then(() => {
         audioLive = true;
         fallbackRunning = false;
+        if (pendingSeekSec !== null && Math.abs(memoryAudio.currentTime - pendingSeekSec) > 0.35) {
+          try { memoryAudio.currentTime = pendingSeekSec; } catch (_e) {}
+        }
         updateVoiceButtonUI();
       }).catch(() => {
         audioLive = false;
-        fallbackOffset = sec;
+        pendingSeekSec = null;
+        fallbackOffset = target;
         fallbackClockStart = performance.now();
         fallbackRunning = true;
         updateVoiceButtonUI();
@@ -276,6 +285,16 @@
 
     if (playingAudio) {
       t = memoryAudio.currentTime;
+      if (pendingSeekSec !== null) {
+        if (Math.abs(t - pendingSeekSec) < 0.45) {
+          pendingSeekSec = null;
+        } else {
+          if (memoryAudio.readyState >= 1) {
+            try { memoryAudio.currentTime = pendingSeekSec; } catch (_e) {}
+          }
+          t = pendingSeekSec;
+        }
+      }
       const targetIdx = indexForTime(t);
       if (targetIdx !== activeIndex) {
         activateSlideVisuals(targetIdx);
@@ -491,8 +510,14 @@
 
   memoryAudio.addEventListener("play", updateVoiceButtonUI);
   memoryAudio.addEventListener("pause", updateVoiceButtonUI);
+  memoryAudio.addEventListener("loadedmetadata", () => {
+    if (pendingSeekSec !== null) {
+      try { memoryAudio.currentTime = pendingSeekSec; } catch (_e) {}
+    }
+  });
   memoryAudio.addEventListener("ended", () => {
     audioLive = false;
+    pendingSeekSec = null;
     updateProgressBars(MEMORIES[MEMORIES.length - 1].end);
     updateVoiceButtonUI();
   });
