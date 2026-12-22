@@ -3,15 +3,19 @@
 
   const bgAudio = document.getElementById("bg-music");
   const poemAudio = document.getElementById("poem-audio");
+  const memoryAudio = document.getElementById("memory-audio");
   const btn = document.getElementById("sound-toggle");
   if (!bgAudio || !btn) return;
 
   const BG_TARGET_VOL = 0.78;
+  const BG_MEMORY_DUCK = 0.13;
   bgAudio.volume = BG_TARGET_VOL;
   if (poemAudio) poemAudio.volume = 1.0;
+  if (memoryAudio) memoryAudio.volume = 1.0;
 
   let bgWanted = false;
   let poemMode = false;
+  let memoryMode = false;
   let fadeTimer = 0;
 
   function fadeVolume(el, target, durationMs, onDone) {
@@ -37,6 +41,9 @@
     if (poemMode && poemAudio) {
       return !poemAudio.paused && !poemAudio.muted;
     }
+    if (memoryMode && memoryAudio) {
+      return (!memoryAudio.paused && !memoryAudio.muted) || (!bgAudio.paused && !bgAudio.muted);
+    }
     return !bgAudio.paused && !bgAudio.muted;
   }
 
@@ -61,6 +68,28 @@
       return;
     }
 
+    if (memoryMode && memoryAudio) {
+      const currentlyOn = (!memoryAudio.paused && !memoryAudio.muted) || (!bgAudio.paused && !bgAudio.muted);
+      if (currentlyOn) {
+        memoryAudio.muted = true;
+        if (!bgAudio.paused) bgAudio.muted = true;
+      } else {
+        memoryAudio.muted = false;
+        if (memoryAudio.paused && !memoryAudio.ended) {
+          try { await memoryAudio.play(); } catch (_e) {}
+        }
+        if (bgWanted) {
+          bgAudio.muted = false;
+          bgAudio.volume = BG_MEMORY_DUCK;
+          if (bgAudio.paused) {
+            try { await bgAudio.play(); } catch (_e) {}
+          }
+        }
+      }
+      syncUI();
+      return;
+    }
+
     if (bgAudio.paused) {
       bgWanted = true;
       bgAudio.muted = false;
@@ -77,32 +106,41 @@
     syncUI();
   }
 
-  // Unlock poem audio on mobile/desktop inside a user gesture before delayed playback
-  function armPoemAudio() {
-    if (!poemAudio) return;
+  function unlockElement(el) {
+    if (!el) return;
     try {
-      poemAudio.muted = true;
-      const p = poemAudio.play();
+      el.muted = true;
+      const p = el.play();
       if (p && typeof p.then === "function") {
         p.then(() => {
-          poemAudio.pause();
-          poemAudio.currentTime = 0;
-          poemAudio.muted = false;
+          el.pause();
+          el.currentTime = 0;
+          el.muted = false;
         }).catch(() => {
-          poemAudio.muted = false;
+          el.muted = false;
         });
       } else {
-        poemAudio.pause();
-        poemAudio.currentTime = 0;
-        poemAudio.muted = false;
+        el.pause();
+        el.currentTime = 0;
+        el.muted = false;
       }
     } catch (_e) {
-      poemAudio.muted = false;
+      el.muted = false;
     }
+  }
+
+  // Unlock poem & memories audio on iOS/mobile inside the envelope tap gesture
+  function armPoemAudio() {
+    unlockElement(poemAudio);
+  }
+
+  function armMemoryAudio() {
+    unlockElement(memoryAudio);
   }
 
   function beginPoemMode() {
     poemMode = true;
+    memoryMode = false;
     if (!bgAudio.paused) {
       bgWanted = true;
       fadeVolume(bgAudio, 0, 520, () => {
@@ -115,12 +153,12 @@
     }
   }
 
-  function endPoemMode() {
+  function endPoemMode(skipBgRestore) {
     poemMode = false;
     if (poemAudio) {
       poemAudio.muted = false;
     }
-    if (bgWanted) {
+    if (!skipBgRestore && bgWanted && !memoryMode) {
       bgAudio.volume = 0.02;
       bgAudio.muted = false;
       const p = bgAudio.play();
@@ -132,6 +170,48 @@
       } else {
         fadeVolume(bgAudio, BG_TARGET_VOL, 750, syncUI);
         syncUI();
+      }
+    } else {
+      syncUI();
+    }
+  }
+
+  function beginMemoryMode() {
+    poemMode = false;
+    memoryMode = true;
+    if (bgWanted) {
+      bgAudio.muted = false;
+      bgAudio.volume = 0.01;
+      const p = bgAudio.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          fadeVolume(bgAudio, BG_MEMORY_DUCK, 700, syncUI);
+          syncUI();
+        }).catch(syncUI);
+      } else {
+        fadeVolume(bgAudio, BG_MEMORY_DUCK, 700, syncUI);
+        syncUI();
+      }
+    } else {
+      syncUI();
+    }
+  }
+
+  function endMemoryMode() {
+    memoryMode = false;
+    if (memoryAudio) memoryAudio.muted = false;
+    if (bgWanted) {
+      bgAudio.muted = false;
+      if (bgAudio.paused) {
+        bgAudio.volume = 0.05;
+        const p = bgAudio.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => fadeVolume(bgAudio, BG_TARGET_VOL, 650, syncUI)).catch(syncUI);
+        } else {
+          fadeVolume(bgAudio, BG_TARGET_VOL, 650, syncUI);
+        }
+      } else {
+        fadeVolume(bgAudio, BG_TARGET_VOL, 650, syncUI);
       }
     } else {
       syncUI();
@@ -153,6 +233,12 @@
     poemAudio.addEventListener("ended", syncUI);
   }
 
+  if (memoryAudio) {
+    memoryAudio.addEventListener("play", syncUI);
+    memoryAudio.addEventListener("pause", syncUI);
+    memoryAudio.addEventListener("ended", syncUI);
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.key === "m" || e.key === "M") {
       toggleAudio();
@@ -161,8 +247,11 @@
 
   window.__tulipAudio = {
     armPoemAudio,
+    armMemoryAudio,
     beginPoemMode,
     endPoemMode,
+    beginMemoryMode,
+    endMemoryMode,
     syncUI,
   };
 

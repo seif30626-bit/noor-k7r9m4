@@ -719,6 +719,386 @@ body {
   flex: 0 0 auto;
 }
 
+/* ── Act Three: Memories Frame-by-Frame Slider for Noor ──── */
+.stage.memories-open .replay-tools {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage.memories-open .bouquet-panel {
+  transform: scale(0.95);
+  filter: brightness(0.18) blur(4px);
+}
+
+.memories-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+  pointer-events: none;
+  transition: opacity 0.9s cubic-bezier(0.22, 0.78, 0.24, 1), transform 0.9s cubic-bezier(0.22, 0.78, 0.24, 1);
+}
+
+.stage.memories-open .memories-layer {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.memories-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(90% 58% at 50% 18%, rgba(229, 138, 168, 0.14), transparent 62%),
+    radial-gradient(85% 55% at 50% 85%, rgba(246, 198, 108, 0.1), transparent 64%),
+    linear-gradient(180deg, rgba(8, 6, 7, 0.88), rgba(4, 3, 4, 0.96));
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.memories-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-left: 46px;
+  padding-right: 4px;
+  min-height: 36px;
+}
+
+.memories-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.memories-kicker {
+  font-family: var(--arabic);
+  font-size: 13px;
+  color: rgba(246, 227, 196, 0.62);
+}
+
+.memories-title {
+  font-family: var(--arabic);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--gold-bright);
+  text-shadow: 0 0 18px rgba(248, 198, 86, 0.36);
+}
+
+.memories-counter {
+  font-family: var(--arabic);
+  font-size: 13.5px;
+  color: #e6cfd8;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 138, 168, 0.28);
+  background: rgba(26, 14, 18, 0.65);
+}
+
+.mem-progress-segments {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  width: 100%;
+  padding: 0 2px;
+}
+
+.mem-seg {
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(255, 232, 206, 0.16);
+  overflow: hidden;
+}
+
+.mem-seg-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e58aa8, #ffd97d);
+  box-shadow: 0 0 8px rgba(255, 217, 125, 0.45);
+  transition: width 0.12s linear;
+}
+
+.memories-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.memories-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 224, 178, 0.22);
+  background: #0a0809;
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.72),
+    0 0 36px rgba(229, 138, 168, 0.1);
+}
+
+.memories-viewport::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(255, 224, 178, 0.08);
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.memories-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.65s cubic-bezier(0.24, 0.78, 0.28, 1);
+  will-change: transform;
+}
+
+.mem-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.mem-frame {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background: #090708;
+}
+
+.mem-media {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transform: scale(1.01);
+  transition: transform 7.5s ease-out, filter 0.6s ease;
+}
+
+.mem-slide.is-active .mem-media {
+  transform: scale(1.06);
+}
+
+.mem-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 232, 206, 0.22);
+  background: rgba(12, 9, 10, 0.56);
+  color: #f6e3c4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mem-nav-prev {
+  left: 10px;
+}
+
+.mem-nav-next {
+  right: 10px;
+}
+
+.mem-nav:hover:not(:disabled) {
+  background: rgba(36, 18, 24, 0.78);
+  border-color: rgba(229, 138, 168, 0.55);
+}
+
+.mem-nav:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.93);
+}
+
+.mem-nav:disabled {
+  opacity: 0.24;
+  cursor: default;
+}
+
+.mem-nav svg {
+  width: 17px;
+  height: 17px;
+}
+
+.mem-caption-card {
+  flex: 0 0 auto;
+  min-height: 76px;
+  padding: 10px 14px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 224, 178, 0.18);
+  background:
+    radial-gradient(110% 80% at 50% 0%, rgba(255, 212, 146, 0.08), transparent 65%),
+    linear-gradient(180deg, rgba(20, 14, 14, 0.78), rgba(12, 9, 10, 0.88));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.mem-caption-ornament {
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(247, 206, 120, 0.55), transparent);
+}
+
+.mem-caption {
+  font-family: var(--arabic);
+  font-size: clamp(16.5px, 4.3vw, 19.5px);
+  line-height: 1.7;
+  color: #f9eedc;
+  text-shadow:
+    0 1px 8px rgba(0, 0, 0, 0.75),
+    0 0 16px rgba(248, 198, 86, 0.26);
+}
+
+@media (min-aspect-ratio: 9/16) {
+  .mem-caption {
+    font-size: clamp(15.5px, 2.25dvh, 19px);
+  }
+}
+
+.mem-caption.caption-in {
+  animation: captionBloom 0.75s cubic-bezier(0.22, 0.78, 0.3, 1) forwards;
+}
+
+@keyframes captionBloom {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.mem-controls {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.mem-voice-btn {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 138, 168, 0.32);
+  background: rgba(30, 14, 20, 0.72);
+  color: #f6d5e0;
+  font-family: var(--arabic);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mem-voice-btn.is-playing {
+  border-color: rgba(255, 217, 125, 0.55);
+  background: rgba(42, 24, 18, 0.78);
+  color: var(--gold-bright);
+  box-shadow: 0 0 16px rgba(255, 217, 125, 0.2);
+}
+
+.mem-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.mem-eq i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.mem-voice-btn.is-playing .mem-eq i:nth-child(1) { animation: eqBar 0.75s ease-in-out infinite 0s; }
+.mem-voice-btn.is-playing .mem-eq i:nth-child(2) { animation: eqBar 0.65s ease-in-out infinite 0.15s; }
+.mem-voice-btn.is-playing .mem-eq i:nth-child(3) { animation: eqBar 0.85s ease-in-out infinite 0.3s; }
+.mem-voice-btn.is-playing .mem-eq i:nth-child(4) { animation: eqBar 0.7s ease-in-out infinite 0.1s; }
+
+@keyframes eqBar {
+  0%, 100% { height: 3px; opacity: 0.55; }
+  50% { height: 12px; opacity: 1; }
+}
+
+.mem-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  direction: ltr;
+}
+
+.mem-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  background: rgba(255, 228, 202, 0.26);
+  cursor: pointer;
+  transition: width 0.28s ease, background 0.28s ease, box-shadow 0.28s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mem-dot.is-active {
+  width: 20px;
+  background: linear-gradient(90deg, #e58aa8, #ffd97d);
+  box-shadow: 0 0 10px rgba(255, 217, 125, 0.48);
+}
+
+.memories-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.memories-footer .ghost-btn {
+  padding: 6px 11px;
+  font-size: 13.5px;
+}
+
 [dir="rtl"] {
   font-family: var(--arabic);
   letter-spacing: normal;

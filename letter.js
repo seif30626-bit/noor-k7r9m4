@@ -276,6 +276,9 @@
     // Unlock audio immediately inside the user's click gesture
     if (window.__tulipAudio) {
       window.__tulipAudio.armPoemAudio();
+      if (window.__tulipAudio.armMemoryAudio) {
+        window.__tulipAudio.armMemoryAudio();
+      }
       window.__tulipAudio.beginPoemMode();
     }
 
@@ -409,16 +412,28 @@
         poemAudio.pause();
         poemAudio.currentTime = 0;
       } catch (_e) {}
+      const hasMemories = Boolean(window.__tulipMemories && window.__tulipMemories.open);
       if (window.__tulipAudio) {
-        window.__tulipAudio.endPoemMode();
+        window.__tulipAudio.endPoemMode(hasMemories);
+      }
+      if (hasMemories) {
+        later(() => {
+          window.__tulipMemories.open(0);
+        }, 380);
       }
     }, 1750);
   }
 
   function reopenLetter() {
     clearTimers();
+    if (window.__tulipMemories && window.__tulipMemories.close) {
+      window.__tulipMemories.close();
+    }
     if (window.__tulipAudio) {
       window.__tulipAudio.armPoemAudio();
+      if (window.__tulipAudio.armMemoryAudio) {
+        window.__tulipAudio.armMemoryAudio();
+      }
     }
     envShown = false;
     envOpened = false;
@@ -435,6 +450,9 @@
   function restartAll() {
     clearTimers();
     stopPoetFx();
+    if (window.__tulipMemories && window.__tulipMemories.close) {
+      window.__tulipMemories.close();
+    }
     if (window.__tulipControl && window.__tulipControl.setBackgroundPaused) {
       window.__tulipControl.setBackgroundPaused(false);
     }
@@ -518,10 +536,15 @@
   });
 
   window.__letterRestart = restartAll;
+  window.__letterReopen = reopenLetter;
 
   // Optional query parameter (?env=1) for quick preview of the sealed envelope
   const params = new URLSearchParams(window.location.search);
-  if (params.get("env") === "1") {
+  if (params.get("memories") === "1") {
+    codeRetired = true;
+    envShown = false;
+    envOpened = false;
+  } else if (params.get("env") === "1") {
     later(() => {
       if (window.__tulipControl && window.__tulipControl.seek) {
         window.__tulipControl.seek(6.0);
