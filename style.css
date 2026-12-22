@@ -106,15 +106,16 @@ body {
 /* ── Act One: Bouquet + Live Python Code ──────────────────── */
 .bouquet-panel {
   position: relative;
-  flex: 1 1 71%;
+  flex: 1 1 58%;
   min-height: 0;
   width: 100%;
+  padding-top: 18px;
   overflow: hidden;
   background: var(--bg);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  transition: flex-basis 1.25s cubic-bezier(0.4, 0, 0.2, 1), transform 1.2s cubic-bezier(0.4, 0, 0.2, 1), filter 1.2s ease;
+  transition: flex-basis 1.25s cubic-bezier(0.4, 0, 0.2, 1), padding-top 1.25s ease, transform 1.2s cubic-bezier(0.4, 0, 0.2, 1), filter 1.2s ease;
   will-change: transform, filter;
 }
 
@@ -123,7 +124,7 @@ body {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  object-position: center;
+  object-position: center bottom;
   image-rendering: auto;
 }
 
@@ -160,11 +161,11 @@ body {
 
 .code-panel {
   position: relative;
-  flex: 0 0 29%;
-  height: 29%;
+  flex: 0 0 42%;
+  height: 42%;
   width: 100%;
   background: var(--bg);
-  padding: 6px 18px 14px 16px;
+  padding: 2px 8px 12px 6px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -174,6 +175,12 @@ body {
 
 .stage.code-retired .bouquet-panel {
   flex-basis: 100%;
+  padding-top: 0;
+  align-items: center;
+}
+
+.stage.code-retired #bouquet-canvas {
+  object-position: center center;
 }
 
 .stage.code-retired .code-panel {
@@ -195,8 +202,8 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  height: 44px;
-  background: linear-gradient(to bottom, #000000 18%, rgba(0, 0, 0, 0.72) 56%, rgba(0, 0, 0, 0) 100%);
+  height: 30px;
+  background: linear-gradient(to bottom, #000000 16%, rgba(0, 0, 0, 0.72) 54%, rgba(0, 0, 0, 0) 100%);
   pointer-events: none;
   z-index: 2;
 }
@@ -215,21 +222,21 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: clamp(8.8px, 1.8vw, 11.2px);
+  font-size: clamp(8.2px, 1.82vw, 10.4px);
   line-height: 1.42;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.005em;
 }
 
 @media (min-aspect-ratio: 9/16) {
   .code-lines {
-    font-size: clamp(8.2px, 1.0dvh, 11px);
+    font-size: clamp(8.0px, 1.08dvh, 10.4px);
   }
 }
 
 .code-row {
   display: grid;
-  grid-template-columns: 3.1em 1fr;
-  column-gap: 1.3em;
+  grid-template-columns: 2.35em 1fr;
+  column-gap: 0.78em;
   align-items: start;
 }
 

@@ -74,9 +74,9 @@
     "def", "return", "class", "import", "from", "as", "None", "True", "False",
   ]);
 
-  const MAX_COLS = 50;
-  const VISIBLE_ROWS = 12;
-  const CHARS_PER_SEC = 108;
+  const MAX_COLS = 64;
+  const VISIBLE_ROWS = 21;
+  const CHARS_PER_SEC = 128;
 
   // Pre-wrap logical source lines into display rows (matching the video's indented wrap style)
   function buildRows() {
@@ -144,7 +144,7 @@
     rowIdx = 0;
     charIdx = 0;
     carry = 0;
-    const prefill = 6;
+    const prefill = 19;
     for (let i = 0; i < prefill && i < allRows.length; i++) {
       appendRow(allRows[i].num, allRows[i].text, false);
       rowIdx++;
