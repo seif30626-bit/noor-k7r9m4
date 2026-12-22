@@ -2,16 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <title>Tulip Bouquet</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <main class="stage" aria-label="Generative ASCII Tulip Bouquet">
+  <main id="stage" class="stage" aria-label="Generative ASCII Tulip Bouquet">
     <button
       id="sound-toggle"
       class="sound-btn"
@@ -33,6 +34,7 @@
     </button>
 
     <audio id="bg-music" src="./assets/music.mp3" loop preload="auto"></audio>
+    <audio id="poem-audio" src="./assets/poem_voice.mp3" preload="auto"></audio>
 
     <section class="bouquet-panel">
       <canvas id="bouquet-canvas"></canvas>
@@ -45,10 +47,49 @@
         <div id="code-lines" class="code-lines"></div>
       </div>
     </section>
+
+    <div id="veil" class="veil" aria-hidden="true"></div>
+
+    <div id="envelope-layer" class="envelope-layer" aria-hidden="true">
+      <div class="env-box">
+        <button id="envelope-btn" class="envelope" type="button" aria-label="افتح الرسالة">
+          <span class="env-body"></span>
+          <span class="env-flap"></span>
+          <span class="env-seal"></span>
+        </button>
+        <span id="env-hint" class="env-hint" dir="rtl" lang="ar">اضغط لفتح الرسالة</span>
+      </div>
+    </div>
+
+    <div id="paper-layer" class="paper-layer" aria-hidden="true">
+      <article id="paper" class="paper" aria-label="الرسالة">
+        <span class="paper-ornament" aria-hidden="true"></span>
+        <p id="poem-text" class="poem-text" dir="rtl" lang="ar"></p>
+        <span class="paper-ornament" aria-hidden="true"></span>
+      </article>
+    </div>
+
+    <div id="replay-tools" class="replay-tools" aria-hidden="true">
+      <button id="reopen-letter" class="ghost-btn" type="button" dir="rtl" lang="ar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+          <polyline points="3 7 12 13 21 7"></polyline>
+        </svg>
+        <span>افتح الرسالة تاني</span>
+      </button>
+      <button id="replay-all" class="ghost-btn" type="button" dir="rtl" lang="ar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-3.2-6.9"></path>
+          <path d="M21 3.6V9h-5.4"></path>
+        </svg>
+        <span>أعد العرض</span>
+      </button>
+    </div>
   </main>
 
   <script src="./bouquet.js"></script>
   <script src="./code-hud.js"></script>
   <script src="./audio.js"></script>
+  <script src="./letter.js"></script>
 </body>
 </html>

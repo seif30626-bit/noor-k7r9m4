@@ -1799,6 +1799,7 @@
 
   window.__tulipControl = {
     isPaused: () => paused,
+    getSeconds: () => seconds,
     togglePause: () => {
       paused = !paused;
       return paused;
@@ -1806,6 +1807,7 @@
     restart: () => {
       seconds = 0.0;
       if (window.__codeHudRestart) window.__codeHudRestart();
+      if (window.__letterRestart) window.__letterRestart();
     },
     seek: (sec) => {
       seconds = sec;
