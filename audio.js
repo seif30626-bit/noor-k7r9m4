@@ -8,7 +8,9 @@
   if (!bgAudio || !btn) return;
 
   const BG_TARGET_VOL = 0.78;
-  const BG_MEMORY_DUCK = 0.13;
+  const BG_VOICE_DUCK_RATIO = 0.5;
+  const BG_VOICE_DUCK = Number((BG_TARGET_VOL * BG_VOICE_DUCK_RATIO).toFixed(4));
+
   bgAudio.volume = BG_TARGET_VOL;
   if (poemAudio) poemAudio.volume = 1.0;
   if (memoryAudio) memoryAudio.volume = 1.0;
@@ -18,24 +20,110 @@
   let memoryMode = false;
   let poemReciting = false;
   let fadeTimer = 0;
+  let currentBgLevel = BG_TARGET_VOL;
 
-  function fadeVolume(el, target, durationMs, onDone) {
+  // Web Audio GainNode makes smooth ducking work on iOS Safari (where HTMLAudioElement.volume is read-only)
+  let audioCtx = null;
+  let bgSourceNode = null;
+  let bgGainNode = null;
+
+  function ensureBgGain() {
+    if (bgGainNode) {
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return true;
+    }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    try {
+      audioCtx = new Ctx();
+      bgSourceNode = audioCtx.createMediaElementSource(bgAudio);
+      bgGainNode = audioCtx.createGain();
+      bgAudio.volume = 1.0;
+      bgGainNode.gain.setValueAtTime(currentBgLevel, audioCtx.currentTime);
+      bgSourceNode.connect(bgGainNode);
+      bgGainNode.connect(audioCtx.destination);
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return true;
+    } catch (_e) {
+      bgGainNode = null;
+      return false;
+    }
+  }
+
+  function setBgLevelImmediate(level) {
     clearInterval(fadeTimer);
-    if (!el) {
-      if (onDone) onDone();
+    const clamped = Math.max(0, Math.min(1, level));
+    currentBgLevel = clamped;
+    if (bgGainNode && audioCtx) {
+      const now = audioCtx.currentTime;
+      bgGainNode.gain.cancelScheduledValues(now);
+      bgGainNode.gain.setValueAtTime(clamped, now);
+    } else {
+      bgAudio.volume = clamped;
+    }
+  }
+
+  function fadeBgLevel(target, durationMs, onDone) {
+    clearInterval(fadeTimer);
+    const clampedTarget = Math.max(0, Math.min(1, target));
+    const ms = Math.max(1, durationMs);
+
+    if (bgGainNode && audioCtx) {
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      const now = audioCtx.currentTime;
+      const startVal = bgGainNode.gain.value;
+      bgGainNode.gain.cancelScheduledValues(now);
+      bgGainNode.gain.setValueAtTime(startVal, now);
+      bgGainNode.gain.linearRampToValueAtTime(clampedTarget, now + ms / 1000);
+      currentBgLevel = clampedTarget;
+      if (onDone) {
+        fadeTimer = setTimeout(() => {
+          onDone();
+        }, ms + 20);
+      }
       return;
     }
-    const startVol = el.volume;
+
+    const startVol = bgAudio.volume;
     const t0 = performance.now();
     const stepMs = 30;
     fadeTimer = setInterval(() => {
-      const k = Math.min(1, (performance.now() - t0) / Math.max(1, durationMs));
-      el.volume = Math.max(0, Math.min(1, startVol + (target - startVol) * k));
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      const val = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * k));
+      bgAudio.volume = val;
+      currentBgLevel = val;
       if (k >= 1) {
         clearInterval(fadeTimer);
         if (onDone) onDone();
       }
     }, stepMs);
+  }
+
+  function isMemoryVoicePlaying() {
+    return Boolean(
+      memoryMode &&
+      memoryAudio &&
+      !memoryAudio.paused &&
+      !memoryAudio.muted &&
+      !memoryAudio.ended
+    );
+  }
+
+  function desiredBgLevel() {
+    return isMemoryVoicePlaying() ? BG_VOICE_DUCK : BG_TARGET_VOL;
+  }
+
+  function syncBgDuck(durationMs) {
+    if (poemMode || !bgWanted || bgAudio.paused || bgAudio.muted) return;
+    const target = desiredBgLevel();
+    const defaultMs = target < currentBgLevel ? 320 : 650;
+    fadeBgLevel(target, typeof durationMs === "number" ? durationMs : defaultMs);
   }
 
   function isAnyPlaying() {
@@ -80,11 +168,13 @@
           try { await memoryAudio.play(); } catch (_e) {}
         }
         if (bgWanted) {
+          ensureBgGain();
           bgAudio.muted = false;
-          bgAudio.volume = BG_MEMORY_DUCK;
+          setBgLevelImmediate(desiredBgLevel());
           if (bgAudio.paused) {
             try { await bgAudio.play(); } catch (_e) {}
           }
+          syncBgDuck(280);
         }
       }
       syncUI();
@@ -93,8 +183,9 @@
 
     if (bgAudio.paused) {
       bgWanted = true;
+      ensureBgGain();
       bgAudio.muted = false;
-      bgAudio.volume = BG_TARGET_VOL;
+      setBgLevelImmediate(BG_TARGET_VOL);
       try {
         await bgAudio.play();
       } catch (_err) {
@@ -153,9 +244,9 @@
     }
     if (!bgAudio.paused) {
       bgWanted = true;
-      fadeVolume(bgAudio, 0, 520, () => {
+      fadeBgLevel(0, 520, () => {
         try { bgAudio.pause(); } catch (_e) {}
-        bgAudio.volume = BG_TARGET_VOL;
+        setBgLevelImmediate(BG_TARGET_VOL);
         syncUI();
       });
     } else {
@@ -170,16 +261,17 @@
       poemAudio.muted = false;
     }
     if (!skipBgRestore && bgWanted && !memoryMode) {
-      bgAudio.volume = 0.02;
+      ensureBgGain();
+      setBgLevelImmediate(0.02);
       bgAudio.muted = false;
       const p = bgAudio.play();
       if (p && typeof p.then === "function") {
         p.then(() => {
-          fadeVolume(bgAudio, BG_TARGET_VOL, 750, syncUI);
+          fadeBgLevel(BG_TARGET_VOL, 750, syncUI);
           syncUI();
         }).catch(syncUI);
       } else {
-        fadeVolume(bgAudio, BG_TARGET_VOL, 750, syncUI);
+        fadeBgLevel(BG_TARGET_VOL, 750, syncUI);
         syncUI();
       }
     } else {
@@ -191,16 +283,18 @@
     poemMode = false;
     memoryMode = true;
     if (bgWanted) {
+      ensureBgGain();
       bgAudio.muted = false;
-      bgAudio.volume = 0.01;
+      setBgLevelImmediate(0.01);
       const p = bgAudio.play();
+      const target = desiredBgLevel();
       if (p && typeof p.then === "function") {
         p.then(() => {
-          fadeVolume(bgAudio, BG_MEMORY_DUCK, 700, syncUI);
+          fadeBgLevel(desiredBgLevel(), 600, syncUI);
           syncUI();
         }).catch(syncUI);
       } else {
-        fadeVolume(bgAudio, BG_MEMORY_DUCK, 700, syncUI);
+        fadeBgLevel(target, 600, syncUI);
         syncUI();
       }
     } else {
@@ -212,17 +306,18 @@
     memoryMode = false;
     if (memoryAudio) memoryAudio.muted = false;
     if (bgWanted) {
+      ensureBgGain();
       bgAudio.muted = false;
       if (bgAudio.paused) {
-        bgAudio.volume = 0.05;
+        setBgLevelImmediate(0.05);
         const p = bgAudio.play();
         if (p && typeof p.then === "function") {
-          p.then(() => fadeVolume(bgAudio, BG_TARGET_VOL, 650, syncUI)).catch(syncUI);
+          p.then(() => fadeBgLevel(BG_TARGET_VOL, 650, syncUI)).catch(syncUI);
         } else {
-          fadeVolume(bgAudio, BG_TARGET_VOL, 650, syncUI);
+          fadeBgLevel(BG_TARGET_VOL, 650, syncUI);
         }
       } else {
-        fadeVolume(bgAudio, BG_TARGET_VOL, 650, syncUI);
+        fadeBgLevel(BG_TARGET_VOL, 650, syncUI);
       }
     } else {
       syncUI();
@@ -245,9 +340,26 @@
   }
 
   if (memoryAudio) {
-    memoryAudio.addEventListener("play", syncUI);
-    memoryAudio.addEventListener("pause", syncUI);
-    memoryAudio.addEventListener("ended", syncUI);
+    memoryAudio.addEventListener("play", () => {
+      syncBgDuck(300);
+      syncUI();
+    });
+    memoryAudio.addEventListener("playing", () => {
+      syncBgDuck(260);
+      syncUI();
+    });
+    memoryAudio.addEventListener("pause", () => {
+      syncBgDuck(600);
+      syncUI();
+    });
+    memoryAudio.addEventListener("ended", () => {
+      syncBgDuck(750);
+      syncUI();
+    });
+    memoryAudio.addEventListener("volumechange", () => {
+      syncBgDuck(300);
+      syncUI();
+    });
   }
 
   window.addEventListener("keydown", (e) => {
@@ -264,6 +376,8 @@
     beginMemoryMode,
     endMemoryMode,
     syncUI,
+    getBgLevel: () => (bgGainNode ? Number(bgGainNode.gain.value.toFixed(4)) : Number(bgAudio.volume.toFixed(4))),
+    getTargets: () => ({ normal: BG_TARGET_VOL, ducked: BG_VOICE_DUCK }),
   };
 
   syncUI();
