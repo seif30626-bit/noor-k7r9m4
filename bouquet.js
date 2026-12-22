@@ -1795,17 +1795,22 @@
 
   let seconds = 0.0;
   let paused = false;
+  let bgPaused = false;
   let lastTime = performance.now();
 
   window.__tulipControl = {
     isPaused: () => paused,
     getSeconds: () => seconds,
+    setBackgroundPaused: (flag) => {
+      bgPaused = !!flag;
+    },
     togglePause: () => {
       paused = !paused;
       return paused;
     },
     restart: () => {
       seconds = 0.0;
+      bgPaused = false;
       if (window.__codeHudRestart) window.__codeHudRestart();
       if (window.__letterRestart) window.__letterRestart();
     },
@@ -1827,7 +1832,7 @@
   function tick(now) {
     const dt = Math.min((now - lastTime) / 1000.0, 0.08);
     lastTime = now;
-    if (!paused) {
+    if (!paused && !bgPaused) {
       seconds += dt;
       painter.draw(seconds);
     }
